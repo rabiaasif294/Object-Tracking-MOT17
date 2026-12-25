@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.git/
+data/
+results/
+models/
+evaluation/
+*.pt
+*.pth
+*.onnx
