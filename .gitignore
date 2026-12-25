@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MOT17 datasets and generated files
+data/
+evaluation/trackeval_data/
+results/deployment_demo/*.mp4
+*.pt
+*.pth
+*.onnx
+*.engine
