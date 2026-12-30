@@ -8,3 +8,5 @@ streamlit
 pandas
 psutil
 ultralytics
+PyYAML
+Pillow
