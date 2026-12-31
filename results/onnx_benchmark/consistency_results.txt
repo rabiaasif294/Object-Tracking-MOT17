@@ -1,0 +1,14 @@
+ONNX MODEL CONSISTENCY CHECK
+
+PyTorch output shape: (1, 5, 8400)
+ONNX output shape: (1, 5, 8400)
+
+Maximum absolute difference: 0.0007324219
+Mean absolute difference: 0.000012015226
+
+Numerical comparison: PASSED
+np.allclose: True
+
+Conclusion:
+The ONNX model produces numerically close raw predictions
+to the original PyTorch model using identical input.

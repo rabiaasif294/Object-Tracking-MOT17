@@ -1,0 +1,53 @@
+MOT17 SEQUENCE 13 - FAILURE ANALYSIS
+
+1. Evaluation Results
+
+Precision: 0.5789
+Recall: 0.2780
+mAP50: 0.3157
+mAP50-95: 0.1407
+
+2. Observed Failure Cases
+
+Visual inspection of prediction and ground-truth images indicates:
+
+- Small and distant pedestrians are frequently missed.
+- Dense pedestrian groups make individual detection difficult.
+- Partial occlusion reduces detection reliability.
+- Some pedestrians receive low confidence scores and are not detected.
+
+3. Performance Analysis
+
+The model performs substantially worse on held-out
+sequence 13 than on validation sequence 11.
+
+Validation sequence 11:
+Precision: 0.9224
+Recall: 0.6423
+mAP50: 0.7341
+mAP50-95: 0.5264
+
+Held-out sequence 13:
+Precision: 0.5789
+Recall: 0.2780
+mAP50: 0.3157
+mAP50-95: 0.1407
+
+This indicates limited generalization to the held-out
+sequence and difficulty detecting pedestrians in
+challenging scenes.
+
+4. Potential Improvements
+
+- Include more diverse training scenes.
+- Improve representation of small pedestrians.
+- Increase training data diversity for crowded scenes.
+- Experiment with image augmentation and training settings.
+- Evaluate detection confidence thresholds.
+
+5. Conclusion
+
+The model successfully performs pedestrian detection,
+but its performance decreases on challenging unseen
+sequences. Small objects, crowd density and occlusion
+are important areas for improvement.

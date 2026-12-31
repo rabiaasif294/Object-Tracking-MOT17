@@ -10,3 +10,4 @@ psutil
 ultralytics
 PyYAML
 Pillow
+onnxruntime==1.32.0

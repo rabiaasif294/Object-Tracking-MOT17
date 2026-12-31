@@ -1,29 +1,26 @@
-
 # Object-Tracking-MOT17
-### Computer Vision: Pedestrian Detection, Multi-Object Tracking and Deployment
+### Pedestrian Detection, Multi-Object Tracking and Docker Deployment
 
-A computer vision project focused on pedestrian detection, multi-object tracking, algorithm comparison, and Docker-based deployment using the MOT17 dataset.
+A computer vision project implementing pedestrian detection, multi-object tracking, algorithm comparison, model optimization, and Docker-based deployment using the MOT17 dataset.
 
 ## 1. Project Overview
 
-This project implements a complete pedestrian detection and tracking pipeline using:
+The project implements a pedestrian detection and tracking pipeline using:
 
 - YOLOv8n for pedestrian detection.
-- SORT (Simple Online and Realtime Tracking).
-- DeepSORT (Deep Simple Online and Realtime Tracking).
-- TrackEval for tracking performance evaluation.
+- SORT and DeepSORT for multi-object tracking.
+- TrackEval for tracking evaluation.
+- ONNX Runtime for optimized model inference.
 - Streamlit for the interactive demo.
 - Docker for containerized deployment.
 
-The objective is to detect pedestrians in video sequences, assign persistent IDs, compare tracking algorithms, and deploy the application.
+The objective is to detect pedestrians, assign persistent tracking IDs, compare tracking algorithms, evaluate generalization, and deploy the application.
 
 ## 2. Dataset
 
-**Dataset:** MOT17
-
-**Source:** [MOT17 Dataset](https://motchallenge.net/data/MOT17/)
-
-The project uses the FRCNN detector variant.
+**Dataset:** MOT17  
+**Source:** [MOT17 Dataset](https://motchallenge.net/data/MOT17/)  
+**Detector variant:** FRCNN
 
 ### Sequence Split
 
@@ -31,7 +28,7 @@ The project uses the FRCNN detector variant.
 |---|---|
 | Training | 02, 04, 05, 09, 10 |
 | Validation | 11 |
-| Testing | 13 |
+| Held-out testing | 13 |
 
 ### Dataset Statistics
 
@@ -42,28 +39,27 @@ The project uses the FRCNN detector variant.
 | Testing | 750 | 11,642 |
 | **Total** | **5,316** | **112,295** |
 
-The dataset was converted into YOLO format, with pedestrian as the target class.
+The dataset was converted into YOLO format with pedestrian as the target class.
+
+**Testing note:** Sequence 13 is an internal held-out sequence from the MOT17 training data. It is not the official MOTChallenge test set.
 
 ## 3. Object Detection
 
-### Model
+### Model Configuration
 
 - Architecture: YOLOv8n
 - Framework: Ultralytics
 - Task: Pedestrian detection
 - Number of classes: 1
-- Class: Person
 - Training environment: Kaggle GPU (Tesla T4)
 
-The fine-tuned model checkpoint is:
+Training used early stopping after 21 epochs. The best checkpoint was obtained at epoch 6.
+
+Model checkpoint:
 
 `models/yolov8n_mot17_best.pt`
 
-Training completed with early stopping after 21 epochs, with the best checkpoint obtained at epoch 6.
-
-### Detection Results
-
-The following results are from the validation split (sequence 11).
+### Validation Results — Sequence 11
 
 | Metric | Score |
 |---|---:|
@@ -72,27 +68,24 @@ The following results are from the validation split (sequence 11).
 | mAP@50 | 0.7341 |
 | mAP@50–95 | 0.5264 |
 
-**Note:** These are validation results, not held-out test results. Test-set detection metrics will be added after the final evaluation on sequence 13.
+### Held-out Test Results — Sequence 13
 
-### Obtaining the Trained Model
+| Metric | Score |
+|---|---:|
+| Precision | 0.5789 |
+| Recall | 0.2780 |
+| mAP@50 | 0.3157 |
+| mAP@50–95 | 0.1407 |
 
-The trained weights are not included in the Git repository because model files are large.
+The held-out results show a substantial performance decrease compared with validation. This indicates that the detector has difficulty generalizing to the unseen sequence.
 
-To run the application:
+Evaluation plots, prediction images, and ground-truth comparisons are stored in:
 
-1. Obtain the trained `yolov8n_mot17_best.pt` checkpoint from the project's Kaggle training output.
-2. Place the file inside the `models/` directory.
-3. Confirm that the filename is exactly `yolov8n_mot17_best.pt`.
-
-Expected location:
-
-`models/yolov8n_mot17_best.pt`
-
-The application loads this fine-tuned checkpoint rather than the original pretrained YOLOv8n model.
+`results/detection_sequence13/sequence13_test/`
 
 ## 4. Multi-Object Tracking
 
-Two tracking algorithms were implemented and evaluated.
+Two tracking algorithms were implemented.
 
 ### SORT
 
@@ -103,7 +96,7 @@ SORT uses:
 
 ### DeepSORT
 
-DeepSORT extends SORT with appearance-based feature embeddings to improve object association.
+DeepSORT extends SORT using appearance-based feature embeddings.
 
 It uses:
 - Kalman filtering.
@@ -128,15 +121,99 @@ Tracking performance was evaluated using TrackEval.
 
 ### Results Analysis
 
-- SORT achieved higher HOTA, MOTA, and IDF1 scores.
+- SORT achieved higher HOTA, MOTA, and IDF1.
 - DeepSORT produced fewer ID switches.
-- SORT was significantly faster than DeepSORT.
-- DeepSORT's appearance feature extraction increases computational cost.
-- In these experiments, the additional appearance information did not produce better overall tracking metrics.
+- SORT was significantly faster.
+- Appearance feature extraction increased DeepSORT's computational cost.
 
-SORT provided the best overall balance of tracking accuracy and processing speed in the evaluated setup.
+SORT provided the best overall balance of tracking accuracy and speed in these experiments.
 
-## 6. Docker Deployment
+The reported tracker runtimes are tracker-level measurements, not complete video-pipeline FPS.
+
+## 6. ONNX Model Export and Benchmarking
+
+The fine-tuned YOLOv8n model was exported to ONNX format.
+
+### Export Configuration
+
+| Property | Value |
+|---|---|
+| Input shape | 1 × 3 × 640 × 640 |
+| Output shape | 1 × 5 × 8400 |
+| ONNX opset | 12 |
+| ONNX Runtime | 1.32.0 |
+| ONNX model size | Approximately 12.2 MB |
+
+### PyTorch vs ONNX CPU Benchmark
+
+Both models were benchmarked inside Docker using the same 640 × 640 input, 20 warm-up iterations, and 100 measured iterations.
+
+| Metric | PyTorch | ONNX |
+|---|---:|---:|
+| Average latency | 137.873 ms | 80.290 ms |
+| Median latency | 114.239 ms | 64.528 ms |
+| P95 latency | 213.154 ms | 230.940 ms |
+| FPS | 7.25 | 12.45 |
+| CPU usage | 396.9% | 399.9% |
+| Process RAM | 356.98 MB | 407.09 MB |
+
+**Benchmark observations:**
+
+- ONNX achieved approximately 1.72× higher average inference throughput.
+- Average latency decreased by approximately 41.8%.
+- ONNX used approximately 50 MB more process RAM.
+- ONNX had a higher P95 latency, indicating less consistent tail latency.
+
+These results measure raw model inference on CPU using synthetic input. They do not represent complete video processing, including image preprocessing, NMS, tracking, and video encoding.
+
+Benchmark evidence:
+
+`results/onnx_benchmark/benchmark_results.txt`
+
+### ONNX Consistency Check
+
+PyTorch and ONNX raw predictions were compared using identical input.
+
+| Check | Result |
+|---|---|
+| PyTorch output shape | (1, 5, 8400) |
+| ONNX output shape | (1, 5, 8400) |
+| Maximum absolute difference | 0.0007324219 |
+| Mean absolute difference | 0.000012015226 |
+| Numerical comparison | Passed |
+
+The outputs were numerically close within the specified tolerance.
+
+Evidence:
+
+`results/onnx_benchmark/consistency_results.txt`
+
+## 7. Failure Analysis
+
+Held-out sequence 13 revealed a substantial performance gap compared with validation sequence 11.
+
+Observed failure patterns include:
+
+- Missed small and distant pedestrians.
+- Difficulties separating pedestrians in crowded scenes.
+- Missed detections under partial occlusion.
+- Low-confidence detections.
+
+### Potential Improvements
+
+- Include more diverse training scenes.
+- Improve representation of small pedestrians.
+- Increase training data diversity for crowded scenes.
+- Experiment with augmentation and training configurations.
+- Evaluate different detection confidence thresholds.
+
+The failure analysis is documented in:
+
+`results/detection_sequence13/failure_analysis.txt`
+
+These are observed patterns and potential explanations; their individual causal contributions have not been experimentally isolated.
+
+## 8. Docker Deployment
 
 The application is deployed using Docker and Streamlit.
 
@@ -146,9 +223,9 @@ The application is deployed using Docker and Streamlit.
 - Select SORT or DeepSORT.
 - Adjust detection confidence.
 - Run pedestrian detection and tracking.
-- Display tracking IDs and bounding boxes.
-- Preview the tracked video in the browser.
-- Download the processed video.
+- Display bounding boxes and tracking IDs.
+- Preview tracked video in the browser.
+- Download processed video.
 
 The output video is converted to H.264 for browser-compatible playback.
 
@@ -167,7 +244,7 @@ git clone https://github.com/rabiaasif294/Object-Tracking-MOT17.git
 cd Object-Tracking-MOT17
 ```
 
-Make sure the trained checkpoint is available at:
+Place the trained checkpoint at:
 
 `models/yolov8n_mot17_best.pt`
 
@@ -183,92 +260,59 @@ Run the container:
 docker run -d --name mot17-container -p 8501:8501 mot17-tracking
 ```
 
-Open the application:
+Open:
 
 http://localhost:8501
 
-To stop the container:
+Stop the container:
 
 ```bash
 docker stop mot17-container
 ```
 
-To remove it:
+Remove the container:
 
 ```bash
 docker rm mot17-container
 ```
 
-## 7. Project Structure
+## 9. Project Structure
 
 ```text
 Object-Tracking-MOT17/
-│
 ├── deployment/
 │   ├── app/
 │   │   └── app.py
 │   ├── docker/
 │   │   └── Dockerfile
 │   └── requirements.txt
-│
 ├── models/
 │   └── yolov8n_mot17_best.pt
-│
 ├── src/
 │   ├── data_preparation/
+│   │   ├── prepare_mot17.py
+│   │   └── prepare_test_sequence.py
+│   ├── evaluation/
+│   │   └── benchmark_onnx.py
 │   └── tracking/
 │       └── sort.py
-│
 ├── results/
-├── evaluation/
+│   ├── detection_sequence13/
+│   └── onnx_benchmark/
 ├── .dockerignore
+├── .gitignore
 └── README.md
 ```
 
-The trained model checkpoint is kept locally and is not required to be committed to Git.
-
-## 8. Weeks 3 and 4 Summary
-
-### Week 3: Object Detection and Segmentation
-
-A separate computer vision project covered object detection and semantic segmentation using the PASCAL VOC 2012 dataset.
-
-| Task | Model | Result |
-|---|---|---:|
-| Object Detection | YOLOv8n | mAP@50: 0.697 |
-| Image Segmentation | DeepLabV3-ResNet50 | Mean IoU: 0.6053 |
-| Segmentation | DeepLabV3-ResNet50 | Pixel Accuracy: 0.9012 |
-| Segmentation | DeepLabV3-ResNet50 | Foreground IoU: 0.5904 |
-
-### Week 4: Multi-Object Tracking
-
-This repository focuses on MOT17 pedestrian detection and tracking.
-
-Completed work includes:
-- MOT17 dataset preparation and sequence splitting.
-- Fine-tuned YOLOv8n detector training.
-- SORT and DeepSORT implementation.
-- TrackEval evaluation.
-- Runtime benchmarking.
-- Docker and Streamlit deployment.
-- Browser-compatible tracked video output.
-
-## 9. Remaining Work
-
-The following items are still planned for completion:
-
-- [ ] Evaluate detector precision, recall, and mAP on held-out test sequence 13.
-- [ ] Export the fine-tuned YOLOv8n model to ONNX.
-- [ ] Benchmark PyTorch and ONNX inference inside Docker.
-- [ ] Compare full-pipeline latency, FPS, CPU usage, and RAM usage.
-- [ ] Document representative ID switches, occlusions, and crowded-scene failures.
-- [ ] Add visual examples and detailed failure analysis.
+Large model weights and generated datasets are not included in the Git repository.
 
 ## 10. Technologies Used
 
 - Python
 - PyTorch
 - Ultralytics YOLOv8
+- ONNX
+- ONNX Runtime
 - OpenCV
 - NumPy
 - SciPy
@@ -279,7 +323,25 @@ The following items are still planned for completion:
 - Docker
 - Kaggle
 
-## 11. Repository
+## 11. Project Status
+
+Completed work:
+
+- [x] MOT17 dataset preparation and sequence splitting.
+- [x] YOLOv8n pedestrian detector training.
+- [x] Validation evaluation.
+- [x] Held-out sequence 13 evaluation.
+- [x] SORT and DeepSORT implementation.
+- [x] TrackEval tracking evaluation.
+- [x] Runtime comparison of tracking algorithms.
+- [x] Docker and Streamlit deployment.
+- [x] Browser-compatible tracked video output.
+- [x] ONNX model export.
+- [x] PyTorch vs ONNX CPU benchmarking.
+- [x] ONNX numerical consistency check.
+- [x] Held-out detection failure analysis.
+
+## 12. Repository
 
 GitHub: https://github.com/rabiaasif294/Object-Tracking-MOT17
 

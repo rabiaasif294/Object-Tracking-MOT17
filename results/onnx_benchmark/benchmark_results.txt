@@ -1,0 +1,42 @@
+CPU BENCHMARK
+Input: 640x640
+Warm-up: 20
+Iterations: 100
+Threads: 4
+
+Loading PyTorch model...
+
+PYTORCH
+----------------------------------------
+Average latency: 137.873 ms
+Median latency:  114.239 ms
+P95 latency:     213.154 ms
+FPS:             7.25
+CPU usage:       396.9%
+Process RAM:     356.98 MB
+RAM above baseline: 62.15 MB
+
+Loading ONNX model...
+
+ONNX
+----------------------------------------
+Average latency: 80.290 ms
+Median latency:  64.528 ms
+P95 latency:     230.940 ms
+FPS:             12.45
+CPU usage:       399.9%
+Process RAM:     407.09 MB
+RAM above baseline: 112.26 MB
+
+=============================================
+FINAL PYTORCH vs ONNX COMPARISON
+=============================================
+PyTorch latency: 137.873 ms
+ONNX latency:    80.290 ms
+PyTorch FPS:     7.25
+ONNX FPS:        12.45
+
+ONNX speedup: 1.72x
+ONNX is faster.
+
+Benchmark completed.
