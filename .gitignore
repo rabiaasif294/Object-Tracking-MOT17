@@ -230,3 +230,17 @@ results/deployment_demo/*.mp4
 *.pth
 *.onnx
 *.engine
+
+
+
+# Generated Python and benchmark files
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
+
+# Local datasets and experiment outputs
+data/
+runs/
+wandb/
